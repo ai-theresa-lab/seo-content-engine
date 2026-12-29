@@ -1,0 +1,20 @@
+Primary Keyword: widget testing
+Secondary Keywords: widget test, how to test widgets
+
+Acme: none
+
+Lane: trending
+Selected On: 2026-12-21
+Selected KD: 3
+Selected Weak Slot: DR 14, RD 10, #9, https://weak.example/widget-testing
+
+Meta Title: Widget Testing: A Short Practical Guide
+
+Meta Description: Widget testing explained: what to measure, which tools factories use, how long a test takes, and how to read the results before parts ship.
+
+Slug: widget-testing
+
+Word Count: 150-400 words
+
+H2: What Is Widget Testing?
+H2: What to Measure

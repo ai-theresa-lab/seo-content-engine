@@ -1,0 +1,17 @@
+# Offline fixture config for tests/smoke.py (BLOG_WORKSPACE = repo root).
+company:
+  name: Acme
+  short: Acme
+  mention_terms: [Acme]
+  disclosure: "Acme is the company behind this blog."
+  description: Acme sells widget inspection software to factories.
+site:
+  url: https://example.com
+  repo: tests/fixtures/site
+  voice_reference: hello-widgets
+adapter: {type: nextjs-markdown}
+authors:
+  - {name: Pat Writer, image: /images/authors/pat.jpg}
+keywords:
+  business: "Fit 3: widget inspection. Fit 1: manufacturing news. Fit 0: anything else."
+gsc: {property: ""}

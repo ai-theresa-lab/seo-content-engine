@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>__TITLE__</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0;
+  --text-primary: #191919; --text-secondary: #666666; --grid: #ececec;
+  --series-1: #257de0; --series-prev: #9a9a9a;
+  --good: #0a7d23; --critical: #c9302c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #111111; --surface-1: #191919; --border: #2c2c2c;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+    --series-1: #338ced; --series-prev: #6f6f6f;
+    --good: #3fbf5a; --critical: #ef6a66;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--page); color: var(--text-primary); min-height: 100vh; padding: 24px; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 20px; }
+h1 { font-size: 20px; margin: 0; font-weight: 600; }
+.sub { color: var(--text-secondary); font-size: 13px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
+.seg button { border: 0; background: none; color: var(--text-secondary); padding: 6px 14px; font: inherit; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 12px; }
+@media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+.tile { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; }
+.tile.key { box-shadow: inset 0 3px 0 var(--series-1); }
+.tile .label { color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+.tile .value { font-size: 32px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.tile .foot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill { font-weight: 600; padding: 1px 7px; border-radius: 999px; font-size: 12px; }
+.pill.up { color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+.pill.down { color: var(--critical); background: color-mix(in srgb, var(--critical) 12%, transparent); }
+.pill.flat { color: var(--text-secondary); background: var(--grid); }
+.delta { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.delta b { font-weight: 600; }
+.delta .up { color: var(--good); } .delta .down { color: var(--critical); }
+h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--text-secondary); }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.chart { position: relative; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; display: none; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th { text-align: left; color: var(--text-secondary); font-weight: 500; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+td { padding: 6px; border-bottom: 1px solid var(--grid); }
+td.n, th.n { text-align: right; }
+td.page { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linkbtn { background: none; border: 0; color: var(--series-1); font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+.note { color: var(--text-secondary); font-size: 12px; margin-top: 16px; }
+.empty { color: var(--text-secondary); font-size: 13px; }
+.err { color: var(--critical); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap" id="app"></div></div>
+<script>
+const ALL = {
+  en: { d7: "Last 7 days", d28: "Last 28 days", loading: "Loading…",
+        clicks: "Search clicks", impr: "Search impressions", pos: "Average position", ses: "Site visits", org: "Visits from search",
+        vs: "vs previous", better: "better", worse: "worse", same: "no change", chart: "Search clicks per day",
+        cur: "This period", prev: "Previous period", table: "Show as table", hide: "Hide table", date: "Date",
+        up: "Pages gaining clicks", down: "Pages losing clicks", page: "Page", before: "Before", after: "Now",
+        q: "Top searches", query: "Search", ctr: "Clicks", imp: "Impr.", rank: "Pos.", none: "None",
+        note: (r, g) => `Search data (Google Search Console) runs ${r[0]} to ${r[1]}; it arrives 2-3 days late.` + (g ? ` Visits (Google Analytics) run ${g[0]} to ${g[1]}.` : "") + " Each number is compared with the period of the same length just before it. Lower average position is better.",
+        scope: p => `Only pages whose URL contains "${p}".`, updated: "Updated", prevShort: "prev.",
+        period: (r, p) => `${r[0]} – ${r[1]}  vs  ${p[0]} – ${p[1]}`, err: "Could not load the data: " },
+  zh: { d7: "最近 7 天", d28: "最近 28 天", loading: "加载中…",
+        clicks: "搜索点击", impr: "搜索展示", pos: "平均排名", ses: "网站访问", org: "来自搜索的访问",
+        vs: "对比上一期", better: "变好", worse: "变差", same: "没变化", chart: "每天的搜索点击",
+        cur: "本期", prev: "上一期", table: "以表格显示", hide: "收起表格", date: "日期",
+        up: "点击增加最多的页面", down: "点击减少最多的页面", page: "页面", before: "上一期", after: "本期",
+        q: "带来点击最多的搜索词", query: "搜索词", ctr: "点击", imp: "展示", rank: "排名", none: "无",
+        note: (r, g) => `搜索数据来自 Google Search Console，时间是 ${r[0]} 至 ${r[1]}，比实际晚 2–3 天。` + (g ? `访问数据来自 Google Analytics，时间是 ${g[0]} 至 ${g[1]}。` : "") + "每个数字都和紧挨着的上一段同样长度的时间比较。平均排名的数字越小越好。",
+        scope: p => `只统计网址包含 "${p}" 的页面。`, updated: "更新于", prevShort: "上一期",
+        period: (r, p) => `${r[0]} 至 ${r[1]}，对比 ${p[0]} 至 ${p[1]}`, err: "数据加载失败：" },
+};
+const L = ALL[document.documentElement.lang] || ALL.en;
+const app = document.getElementById("app");
+const fmt = n => n == null ? "–" : n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + "K" : Math.round(n).toLocaleString();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+load(7);
+
+function delta(now, prev, lowerIsBetter) {
+  if (now == null || prev == null) return "";
+  const diff = now - prev, prevTxt = `${L.prevShort} ${lowerIsBetter ? prev.toFixed(1) : fmt(prev)}`;
+  if (Math.abs(diff) < (lowerIsBetter ? 0.05 : 0.5)) return `<div class="foot"><span class="pill flat">– ${L.same}</span>${prevTxt}</div>`;
+  const good = lowerIsBetter ? diff < 0 : diff > 0;
+  const size = lowerIsBetter ? Math.abs(diff).toFixed(1) : prev ? Math.round(Math.abs(diff) / prev * 100) + "%" : fmt(Math.abs(diff));
+  return `<div class="foot"><span class="pill ${good ? "up" : "down"}" title="${good ? L.better : L.worse}">${good ? "▲" : "▼"} ${size}</span>${prevTxt}</div>`;
+}
+
+async function load(days) {
+  app.innerHTML = `<p class="sub">${L.loading}</p>`;
+  const r = await fetch(`/api/data?days=${days}`, { cache: "no-store" });
+  const d = await r.json();
+  if (d.error) { app.innerHTML = `<p class="err">${L.err}${esc(d.error)}</p>`; return; }
+  render(d);
+}
+
+function render(d) {
+  const s = d.search, g = d.ga;
+  const tiles = [
+    `<div class="card tile key"><div class="label">${L.clicks}</div><div class="value">${fmt(s.now.clicks)}</div>${delta(s.now.clicks, s.prev.clicks)}</div>`,
+    `<div class="card tile"><div class="label">${L.impr}</div><div class="value">${fmt(s.now.impressions)}</div>${delta(s.now.impressions, s.prev.impressions)}</div>`,
+    `<div class="card tile"><div class="label">${L.pos}</div><div class="value">${s.now.position ? s.now.position.toFixed(1) : "–"}</div>${delta(s.now.position, s.prev.position, true)}</div>`,
+    ...(g ? [`<div class="card tile"><div class="label">${L.ses}</div><div class="value">${fmt(g.sessions[0])}</div>${delta(g.sessions[0], g.sessions[1])}</div>`,
+             `<div class="card tile"><div class="label">${L.org}</div><div class="value">${fmt(g.organic[0])}</div>${delta(g.organic[0], g.organic[1])}</div>`] : []),
+  ];
+  const rows = (list, cls) => list.length ? `<table><tr><th>${L.page}</th><th class="n">${L.before}</th><th class="n">${L.after}</th></tr>` +
+    list.map(m => `<tr><td class="page" title="${esc(m.page)}">${esc(m.page)}</td><td class="n">${fmt(m.before)}</td><td class="n"><b class="${cls}">${fmt(m.after)}</b></td></tr>`).join("") + "</table>"
+    : `<p class="empty">${L.none}</p>`;
+  app.innerHTML = `
+    <header><div><h1>${document.title}</h1><div class="sub">${L.period(d.range, d.prevRange)}</div></div>
+      <div class="seg" role="group"><button data-d="7" aria-pressed="${d.days === 7}">${L.d7}</button><button data-d="28" aria-pressed="${d.days === 28}">${L.d28}</button></div></header>
+    <div class="tiles">${tiles.join("")}</div>
+    <div class="card"><div class="chart-head"><h2>${L.chart}</h2>
+      <div class="legend"><span><i style="border-color:var(--series-1)"></i>${L.cur}</span><span><i style="border-color:var(--series-prev);border-top-style:dashed"></i>${L.prev}</span></div></div>
+      <div class="chart" id="chart"></div><button class="linkbtn" id="tbtn">${L.table}</button><div id="tview" hidden></div></div>
+    <div class="card" style="margin-top:12px"><h2>${L.up}</h2><div class="delta">${rows(d.up, "up")}</div></div>
+    <div class="card" style="margin-top:12px"><h2>${L.q}</h2>${d.queries.length ? `<table><tr><th>${L.query}</th><th class="n">${L.ctr}</th><th class="n">${L.imp}</th><th class="n">${L.rank}</th></tr>` +
+      d.queries.map(q => `<tr><td>${esc(q.query)}</td><td class="n">${fmt(q.clicks)}</td><td class="n">${fmt(q.impressions)}</td><td class="n">${q.position.toFixed(1)}</td></tr>`).join("") + "</table>" : `<p class="empty">${L.none}</p>`}</div>
+    <p class="note">${L.note(d.range, g && g.range)}${d.path ? " " + L.scope(esc(d.path)) : ""} ${L.updated} ${new Date(d.updated).toLocaleString()}.</p>`;
+  app.querySelectorAll(".seg button").forEach(b => b.onclick = () => load(+b.dataset.d));
+  chart(d);
+  window.onresize = () => { clearTimeout(window._rz); window._rz = setTimeout(() => chart(d), 150); };
+}
+
+function chart(d) {
+  const by = Object.fromEntries(d.daily.map(x => [x.date, x.clicks]));
+  const days = [];
+  for (let t = Date.parse(d.range[0]); t <= Date.parse(d.range[1]); t += 86400000) days.push(new Date(t).toISOString().slice(0, 10));
+  const pts = days.map((day, i) => ({ day, cur: by[day] || 0, prevDay: new Date(Date.parse(day) - d.days * 86400000).toISOString().slice(0, 10) }))
+    .map(p => ({ ...p, prev: by[p.prevDay] || 0 }));
+  const el = document.getElementById("chart");
+  const W = Math.max(300, el.clientWidth || 1000), H = W < 600 ? 200 : 260, pl = 40, pr = 12, pt = 12, pb = 28;
+  const max = Math.max(1, ...pts.map(p => Math.max(p.cur, p.prev)));
+  const step = Math.pow(10, Math.floor(Math.log10(max))); const top = Math.ceil(max / step) * step;
+  const x = i => pl + (pts.length === 1 ? 0 : i * (W - pl - pr) / (pts.length - 1)), y = v => pt + (H - pt - pb) * (1 - v / top);
+  const line = k => pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join("");
+  const ticks = [0, top / 2, top];
+  const labelEvery = Math.ceil(pts.length / (W < 600 ? 4 : 7));
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L.chart}">
+    ${ticks.map(t => `<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${pl - 8}" y="${y(t) + 4}" text-anchor="end" font-size="12" fill="var(--text-secondary)">${fmt(t)}</text>`).join("")}
+    ${pts.map((p, i) => i % labelEvery ? "" : `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--text-secondary)">${p.day.slice(5)}</text>`).join("")}
+    <path d="${line("prev")}" fill="none" stroke="var(--series-prev)" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="${line("cur")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>
+    <line id="cx" y1="${pt}" y2="${H - pb}" stroke="var(--text-secondary)" stroke-width="1" visibility="hidden"/>
+    <circle id="cd" r="5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden"/>
+    <rect x="${pl}" y="0" width="${W - pl - pr}" height="${H}" fill="transparent" id="hit"/></svg><div class="tip" id="tip"></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector("#tip"), cx = el.querySelector("#cx"), cd = el.querySelector("#cd");
+  const show = ev => {
+    const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((sx - pl) / ((W - pl - pr) / Math.max(1, pts.length - 1)))));
+    const p = pts[i];
+    cx.setAttribute("x1", x(i)); cx.setAttribute("x2", x(i)); cx.setAttribute("visibility", "visible");
+    cd.setAttribute("cx", x(i)); cd.setAttribute("cy", y(p.cur)); cd.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${p.day}</b><br>${L.cur}: ${fmt(p.cur)}<br><span style="color:var(--text-secondary)">${L.prev} (${p.prevDay.slice(5)}): ${fmt(p.prev)}</span>`;
+    tip.style.display = "block";
+    const px = x(i) * r.width / W;
+    tip.style.left = Math.min(r.width - tip.offsetWidth, Math.max(0, px - tip.offsetWidth / 2)) + "px"; tip.style.top = "-8px";
+  };
+  const hide = () => { tip.style.display = "none"; cx.setAttribute("visibility", "hidden"); cd.setAttribute("visibility", "hidden"); };
+  const hit = el.querySelector("#hit"); hit.addEventListener("pointermove", show); hit.addEventListener("pointerleave", hide);
+  const tv = document.getElementById("tview"), tb = document.getElementById("tbtn");
+  tv.innerHTML = `<table><tr><th>${L.date}</th><th class="n">${L.cur}</th><th class="n">${L.prev}</th></tr>${pts.map(p => `<tr><td>${p.day}</td><td class="n">${fmt(p.cur)}</td><td class="n">${fmt(p.prev)}</td></tr>`).join("")}</table>`;
+  tb.onclick = () => { tv.hidden = !tv.hidden; tb.textContent = tv.hidden ? L.table : L.hide; };
+}
+</script>
+</body>
+</html>

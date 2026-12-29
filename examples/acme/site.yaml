@@ -1,0 +1,121 @@
+# FICTIONAL example: Acme Inspect is not a real company. Shows a filled-in config; copy
+# config/site.example.yaml for your own.
+# Paths are relative to the config dir unless marked "workspace". No secrets here: see .env.example.
+# examples/acme/site.yaml is a filled-in example for a fictional company.
+
+company:
+  name: Acme Inspect                  # what articles call you
+  short: Acme                         # briefs carry "Acme: none | link | list" (placement of the company)
+  mention_terms: [Acme Inspect, Acme Vision]   # words the lint counts as company mentions (product names too)
+  mention_caps: {none: 0, link: 1, list: 4} # max mentions per placement mode
+  disclosure: "Acme Inspect is the company behind this blog."  # required in list mode
+  description: >                      # used for business-fit scoring and by writers; plain facts, no slogans
+    Acme Inspect sells camera-based visual inspection software (Acme Vision) to mid-size factories that need
+    to catch surface defects on production lines without hiring more inspectors.
+
+site:
+  url: https://acme-inspect.example
+  blog_path: /blog/                   # posts live at <url><blog_path><slug>/
+  repo: repos/acme-site            # workspace: your site's git checkout
+  content_dir: content/blog           # in repo: one <slug>.md per post
+  image_dir: public/images/blog       # in repo: figures go to <image_dir>/<slug>/
+  image_url: /images/blog/{slug}/     # how articles reference those figures
+  voice_reference: what-is-visual-inspection     # a live post whose voice new drafts should match (optional)
+  frontmatter:                        # your frontmatter keys for these roles ('' = not used)
+    title: title
+    seo_title: seoTitle
+    seo_description: seoDescription
+    excerpt: excerpt
+    date: publishedAt
+    author_name: name
+    author_image: image
+    updated: updatedAt       # modified date; set by publish on a refresh
+  frontmatter_template: |             # shown to the drafting agent as is
+    ---
+    title: "<meta title>"
+    excerpt: "<one plain sentence>"
+    publishedAt: "<YYYY-MM-DD>"
+    seoTitle: "<meta title>"
+    seoDescription: "<meta description, exact>"
+    author:
+      name: "<byline>"
+      image: "<author image>"
+    ---
+
+adapter:                              # how a finished article reaches the site (docs/ADAPTERS.md)
+  type: nextjs-markdown               # adapters/<type>/adapter.py; or path: my-adapter.py (in the config dir)
+  base_branch: main
+  branch_prefix: content/
+  worktrees: worktrees/acme-site   # workspace: preview and PR worktrees
+  static_dir: public                  # in repo: served at /
+  preview_port: 8766
+  install: [npm, ci]
+  build: [npm, run, build]            # must write a static site (e.g. Next.js output: "export") for the preview
+  out_dir: out                        # where the build writes it, relative to the worktree
+  checks: []                          # extra commands that must pass before a PR, e.g. [[npm, run, lint]]
+  review_bot: null                    # codex: ask Codex to review each PR and wait for its verdict
+  commit_trailer: ""                  # optional last line of commit messages, e.g. a Co-Authored-By line
+
+authors:                              # bylines the workflows may use
+  - {name: Jane Doe, image: /images/authors/jane-doe.jpg}
+  - {name: Sam Lee, image: /images/authors/sam-lee.jpg}
+
+facts: facts.md                       # the ONLY company/product claims an article may make
+house_rules: house-rules.md           # optional: your editorial decisions (override WRITING_GUIDE defaults)
+brand:
+  label: Acme Inspect                   # drawn top-right on every figure
+  mark: logo.txt                      # optional: a data: URI (base64 PNG/SVG) in a text file
+
+keywords:                             # seo-select and recheck (docs/PROCESS.md)
+  country: us
+  business: >                         # fit tiers for scoring candidates 0-3
+    Fit 3: automated visual inspection, defect detection. Fit 2: buying quality-control software, machine vision
+    cameras, inspection costs. Fit 1: manufacturing quality, lean, industrial AI news. Fit 0: consumer, jobs,
+    stocks, unrelated.
+  seeds:                              # seed groups for Ahrefs matching terms; give each a topic qualifier
+    inspection: [visual inspection, defect detection, machine vision]
+    quality: [quality control software, automated optical inspection]
+  peers: []                           # low-DR sites (DR <= 20) in your space: their top-10 keywords are reachable
+  kd_max: 20                          # KD prefilter (weak slots decide; recheck warns above this)
+  weak_dr: 20                         # a weak slot is a top-10 page with DR <= weak_dr ...
+  weak_rd: 10                         # ... and <= weak_rd referring domains
+  min_weak_slots: 1
+  min_volume: 100
+  min_tp: 200                         # traffic potential
+  min_expected_clicks: 30             # median Ahrefs traffic of the weak slots
+  max_lookalikes: 3
+  max_landing: 6                      # reject SERPs with this many official landing pages
+  pool_limit: 20                      # rows per source call
+  serp_checks: 20                     # candidates that get a SERP check (~260 units each)
+  briefs: 5
+  trend_spike: 1.5                    # last month / 12-month average that makes a keyword trending
+  churn_trending: 8                   # top-10 pages new within churn_days that make it trending (AI SERPs churn a lot)
+  churn_days: 90
+  edge_dr: 15                         # a lone weak slot above this DR is fragile (score halved)
+  trending_min_weak: 2                # trending SERPs need this many weak slots
+  kd_hold: 30                         # recheck HOLDs above this KD; kd_max..kd_hold only warns
+  fit_weight: {1: 1.0, 2: 1.1, 3: 1.2} # business fit weighs lightly: traffic first
+  aio_factor: 0.6                     # score multiplier when the SERP has an AI Overview
+  est_cap: 150                        # cap on TP-based click estimates for new weak pages
+  skip_days: 7                        # skip SERP checks for keywords checked this recently
+  auto_peers: 6                       # weak-slot domains from earlier runs used as extra peers
+  light: {pool_limit: 8, serp_checks: 8}   # the mid-week run
+  kd_jump: 4                          # KD rise since selection (or an earlier run) that counts as rising fast
+  publish_days: 3                     # recheck warns when a trending pick is older than this
+
+recheck: {}                           # kd_max / kd_hold / weak_dr / weak_rd for rechecks; default: the keywords values
+
+ga4:
+  property: ""                        # optional: GA4 property id for digest.py (same Google account as GSC, Viewer role)
+
+freshness:
+  version_regex: ""                   # optional: product/version names freshness.py tracks (default: AI model names)
+
+gsc:
+  property: sc-domain:acme-inspect.example
+  auth: gcloud                        # impersonate | gcloud | token (see .env.example)
+  min_impressions: 50
+  striking: [8, 20]                   # average positions that count as striking distance
+  exclude_queries: []                 # regexes: other brands' navigational queries to ignore
+  refresh: {min_age_days: 28, positions: [8, 30], min_impressions: 300, ctr_min_impressions: 500,
+            decay_min_clicks: 20, decay_drop: 0.3, cooldown_days: 56, index_alarm: 0.2}
