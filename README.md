@@ -1,9 +1,13 @@
-# SEO Blog Pipeline
+# SEO Content Engine
+
+[![smoke](https://github.com/ai-theresa-lab/seo-content-engine/actions/workflows/smoke.yml/badge.svg)](https://github.com/ai-theresa-lab/seo-content-engine/actions/workflows/smoke.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **An open-source content engine for young websites: it finds the searches you can actually win, writes
 researched and fact-checked articles for them, and keeps a person in charge of every publish.**
 
 Built on [Claude Code](https://claude.com/claude-code) workflows. Point it at your site with one config folder.
+In daily production on a B2B blog since late 2026: one new article a day, plus weekly refreshes.
 
 ---
 
@@ -57,7 +61,7 @@ A keyword recheck runs before every stage; a keyword that became harder is held,
 ## Quickstart
 
 ```bash
-git clone <this repo> ~/blog-pipeline
+git clone https://github.com/ai-theresa-lab/seo-content-engine ~/blog-pipeline
 pip install pyyaml playwright && python -m playwright install chromium
 
 # 1. your config folder: site, authors, seed topics, and facts.md (the only claims allowed about you)
@@ -113,4 +117,5 @@ environment or `.env`, never in config.
 
 ## Contributing
 
-Issues and pull requests are welcome; see [`CONTRIBUTING.md`](CONTRIBUTING.md). Licensed under Apache-2.0.
+Issues and pull requests are welcome. Good first contributions: an adapter for another site generator
+(Hugo, Astro, WordPress), a keyword data source other than Ahrefs, translations of the dashboard labels; see [`CONTRIBUTING.md`](CONTRIBUTING.md). Licensed under Apache-2.0.
